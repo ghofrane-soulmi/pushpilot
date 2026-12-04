@@ -4,6 +4,7 @@ use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectEnvironmentController;
 use App\Http\Controllers\ProjectInitializationController;
+use App\Http\Controllers\ProjectNotificationController;
 use App\Http\Controllers\ProjectReleaseController;
 use App\Http\Controllers\ProjectWebhookSecretController;
 use App\Http\Controllers\ServerConnectionController;
@@ -41,6 +42,16 @@ Route::middleware('auth')->group(function () {
         ->where('release', '[0-9]{14}')
         ->middleware('throttle:20,1')
         ->name('projects.releases.rollback');
+
+    Route::controller(ProjectNotificationController::class)
+        ->prefix('projects/{project}/notifications')
+        ->name('projects.notifications.')
+        ->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::delete('{channel}', 'destroy')->name('destroy');
+            Route::post('{channel}/test', 'test')->middleware('throttle:10,1')->name('test');
+        });
 
     Route::post('projects/{project}/webhook-secret', ProjectWebhookSecretController::class)
         ->middleware('throttle:10,1')

@@ -16,4 +16,11 @@ return [
 
     ],
 
+    // PRJ-8: checked from Pushpilot after the new release is live.
+    'health_check' => [
+        'attempts' => (int) env('PUSHPILOT_HEALTH_CHECK_ATTEMPTS', 3),
+        'delay' => (int) env('PUSHPILOT_HEALTH_CHECK_DELAY', 5),
+        'timeout' => (int) env('PUSHPILOT_HEALTH_CHECK_TIMEOUT', 10),
+    ],
+
 ];

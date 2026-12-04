@@ -3,11 +3,17 @@ import { Link } from '@inertiajs/vue3';
 import { cn } from '@/lib/utils';
 import { edit, show } from '@/routes/projects';
 import { edit as editEnvironment } from '@/routes/projects/environment';
+import { index as notificationsIndex } from '@/routes/projects/notifications';
 import { index as releasesIndex } from '@/routes/projects/releases';
 
 const props = defineProps<{
     projectId: number;
-    current: 'overview' | 'releases' | 'settings' | 'environment';
+    current:
+        | 'overview'
+        | 'releases'
+        | 'settings'
+        | 'environment'
+        | 'notifications';
 }>();
 
 const tabs = [
@@ -22,6 +28,11 @@ const tabs = [
         key: 'environment',
         label: 'Environment',
         href: editEnvironment(props.projectId),
+    },
+    {
+        key: 'notifications',
+        label: 'Notifications',
+        href: notificationsIndex(props.projectId),
     },
 ] as const;
 </script>

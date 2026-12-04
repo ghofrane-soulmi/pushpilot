@@ -66,7 +66,7 @@ class DeploymentResource extends JsonResource
                 'name' => $step->name(),
                 'label' => $step->label(),
                 'ran' => in_array($step->name(), $loggedSteps, true),
-            ], Pipeline::steps()),
+            ], Pipeline::steps($deployment->type)),
             'log' => $logs->map(fn (DeploymentLog $log): array => [
                 'id' => $log->id,
                 'step' => $log->step,

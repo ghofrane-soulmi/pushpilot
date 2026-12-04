@@ -3,6 +3,8 @@
 namespace App\Domain\Deployments\Pipeline;
 
 use App\Domain\Deployments\Enums\DeploymentStatus;
+use App\Domain\Deployments\Enums\DeploymentType;
+use App\Domain\Deployments\Exceptions\HealthCheckFailedException;
 use App\Domain\Deployments\Exceptions\StepFailedException;
 use App\Domain\Deployments\Models\Deployment;
 use App\Domain\Deployments\Pipeline\Steps\ActivateRelease;
@@ -14,8 +16,10 @@ use App\Domain\Deployments\Pipeline\Steps\LinkSharedPaths;
 use App\Domain\Deployments\Pipeline\Steps\OptimizeApplication;
 use App\Domain\Deployments\Pipeline\Steps\PrepareRelease;
 use App\Domain\Deployments\Pipeline\Steps\ReloadServices;
+use App\Domain\Deployments\Pipeline\Steps\RunHealthCheck;
 use App\Domain\Deployments\Pipeline\Steps\RunHooks;
 use App\Domain\Deployments\Pipeline\Steps\RunMigrations;
+use App\Domain\Deployments\Pipeline\Steps\VerifyRelease;
 use App\Domain\Projects\Enums\HookStage;
 use App\Support\Ssh\Exceptions\SshAuthenticationException;
 use App\Support\Ssh\Exceptions\SshException;
@@ -37,8 +41,17 @@ final class Pipeline
     /**
      * @return list<DeploymentStep>
      */
-    public static function steps(): array
+    public static function steps(DeploymentType $type = DeploymentType::Deploy): array
     {
+        if ($type === DeploymentType::Rollback) {
+            // REL-2: nothing to build, just switch back to an existing release.
+            return [
+                new VerifyRelease,
+                new ActivateRelease,
+                new ReloadServices,
+            ];
+        }
+
         return [
             new PrepareRelease,
             new CloneRepository,
@@ -52,6 +65,7 @@ final class Pipeline
             new OptimizeApplication,
             new ActivateRelease,
             new ReloadServices,
+            new RunHealthCheck,
             new RunHooks(HookStage::AfterActivate),
             new CleanupReleases,
         ];
@@ -66,11 +80,13 @@ final class Pipeline
 
         $deployment->status = DeploymentStatus::Running;
         $deployment->started_at = now()->toImmutable();
-        $deployment->release_name = now('UTC')->format('YmdHis');
+        if ($deployment->type === DeploymentType::Deploy) {
+            $deployment->release_name = now('UTC')->format('YmdHis');
+        }
         $deployment->save();
 
         $this->activated = false;
-        $this->context = new DeploymentContext($deployment, $project, $this->ssh, $logger, $deployment->release_name, $stepTimeout);
+        $this->context = new DeploymentContext($deployment, $project, $this->ssh, $logger, (string) $deployment->release_name, $stepTimeout);
 
         try {
             if ($project->initialized_at === null) {
@@ -91,7 +107,7 @@ final class Pipeline
                 return;
             }
 
-            foreach (self::steps() as $step) {
+            foreach (self::steps($deployment->type) as $step) {
                 if (! $this->runStep($step, $deadline, $stepTimeout)) {
                     return;
                 }
@@ -144,6 +160,12 @@ final class Pipeline
 
         try {
             $step->run($context);
+        } catch (HealthCheckFailedException $e) {
+            $context->logger->info('✗ '.$e->getMessage());
+            $deployment->addWarning($e->getMessage());
+            $this->finish($e->rolledBack ? DeploymentStatus::RolledBack : DeploymentStatus::Failed, $e->getMessage());
+
+            return false;
         } catch (StepFailedException|SshException $e) {
             return $this->handleFailure($step, $e->getMessage());
         }
@@ -183,7 +205,8 @@ final class Pipeline
      */
     private function abort(DeploymentStatus $status, string $message): void
     {
-        if (! $this->activated) {
+        // A rollback targets an existing release: never delete it.
+        if (! $this->activated && $this->context()->deployment->type === DeploymentType::Deploy) {
             $this->removeRelease();
         }
 

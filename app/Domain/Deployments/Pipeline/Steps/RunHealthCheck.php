@@ -3,6 +3,7 @@
 namespace App\Domain\Deployments\Pipeline\Steps;
 
 use App\Domain\Deployments\Exceptions\HealthCheckFailedException;
+use App\Domain\Deployments\Exceptions\StepFailedException;
 use App\Domain\Deployments\Pipeline\DeploymentContext;
 use App\Domain\Deployments\Pipeline\FailurePolicy;
 use App\Domain\Projects\Rules\ProjectPatterns;
@@ -105,7 +106,7 @@ final class RunHealthCheck extends Step
             if ($service !== null && ProjectPatterns::isPhpFpmService($service)) {
                 $context->run('sudo -n systemctl reload '.Shell::quote($service), "Could not reload {$service}");
             }
-        } catch (SshException $e) {
+        } catch (StepFailedException|SshException $e) {
             throw new HealthCheckFailedException('The health check failed and the automatic rollback could not complete: '.$e->getMessage(), false);
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Deployments\Pipeline;
 
+use App\Domain\Deployments\Exceptions\HealthCheckFailedException;
 use App\Domain\Deployments\Exceptions\StepFailedException;
 use App\Support\Ssh\Exceptions\SshException;
 
@@ -30,6 +31,7 @@ interface DeploymentStep
 
     /**
      * @throws StepFailedException|SshException
+     * @throws HealthCheckFailedException when the live release fails its health check
      */
     public function run(DeploymentContext $context): void;
 }

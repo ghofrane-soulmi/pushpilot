@@ -5,10 +5,11 @@ namespace App\Domain\Notifications\Senders;
 use App\Domain\Notifications\DeploymentMessage;
 use App\Domain\Notifications\Enums\ChannelType;
 use App\Domain\Notifications\Models\NotificationChannel;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use RuntimeException;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * Delivers a DeploymentMessage to Discord, Slack or email (NOT-1).
@@ -28,14 +29,23 @@ final class ChannelSender
     public function send(NotificationChannel $channel, DeploymentMessage $message): void
     {
         if (! $channel->type->isValidTarget($channel->target)) {
-            throw new RuntimeException("The {$channel->type->label()} target is not valid.");
+            throw new NotificationFailedException("The {$channel->type->label()} target is not valid.");
         }
 
-        match ($channel->type) {
-            ChannelType::Discord => $this->discord($channel->target, $message),
-            ChannelType::Slack => $this->slack($channel->target, $message),
-            ChannelType::Mail => Mail::to($channel->target)->send(new DeploymentNotificationMail($message)),
-        };
+        try {
+            match ($channel->type) {
+                ChannelType::Discord => $this->discord($channel->target, $message),
+                ChannelType::Slack => $this->slack($channel->target, $message),
+                ChannelType::Mail => Mail::to($channel->target)->send(new DeploymentNotificationMail($message)),
+            };
+        } catch (RequestException $e) {
+            // The webhook URL is a credential: never let it reach logs or the browser.
+            throw new NotificationFailedException("{$channel->type->label()} answered HTTP {$e->response->status()}.");
+        } catch (ConnectionException) {
+            throw new NotificationFailedException("Could not reach {$channel->type->label()}.");
+        } catch (TransportExceptionInterface) {
+            throw new NotificationFailedException('The email could not be sent. Check the mail settings in .env.');
+        }
     }
 
     /**

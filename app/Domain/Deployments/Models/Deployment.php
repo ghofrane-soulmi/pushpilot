@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $commit_message
  * @property string|null $commit_author
  * @property string|null $release_name
+ * @property string|null $previous_release
  * @property string|null $current_step
  * @property list<string>|null $warnings
  * @property string|null $error_message

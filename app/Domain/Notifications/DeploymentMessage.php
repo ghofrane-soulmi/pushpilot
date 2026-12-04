@@ -44,7 +44,7 @@ final readonly class DeploymentMessage
             'Branch' => $project->branch,
             'Commit' => mb_strimwidth($commit, 0, 200, '…'),
             'Author' => $deployment->commit_author ?? 'unknown',
-            'Triggered by' => $deployment->trigger->value === 'webhook' ? 'git push' : ($deployment->user?->name ?? 'Pushpilot'),
+            'Triggered by' => $deployment->trigger->value === 'webhook' ? 'git push' : ($deployment->user->name ?? 'Pushpilot'),
         ];
 
         $duration = $deployment->durationInSeconds();

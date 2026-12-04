@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Deployments\Enums\DeploymentStatus;
+use App\Domain\Deployments\Enums\DeploymentType;
 use App\Domain\Deployments\Models\Deployment;
 use App\Domain\Deployments\Pipeline\Pipeline;
 use App\Domain\Projects\Actions\InitializeProject;
@@ -132,6 +133,30 @@ it('switches to the new release on a second deploy and cleans up old ones', func
         ->and(trim(onTarget('readlink '.DEPLOY_PATH.'/current')))->toBe("releases/{$third->release_name}")
         ->and(onTarget('ls -1 '.DEPLOY_PATH.'/releases'))->toBe("{$second->release_name}\n{$third->release_name}\n")
         ->and($first->release_name)->not->toBe($third->release_name);
+});
+
+it('rolls back to the previous release in under 5 seconds (REL-2)', function () {
+    $first = deployNow($this->project);
+    $this->travel(2)->seconds();
+    $second = deployNow($this->project);
+
+    expect(trim(onTarget('readlink '.DEPLOY_PATH.'/current')))->toBe("releases/{$second->release_name}");
+
+    $rollback = Deployment::factory()->for($this->project)->create([
+        'type' => DeploymentType::Rollback,
+        'release_name' => $first->release_name,
+    ]);
+
+    $started = microtime(true);
+    app(Pipeline::class)->run($rollback);
+    $seconds = microtime(true) - $started;
+
+    expect($rollback->refresh()->status)->toBe(DeploymentStatus::Succeeded, (string) $rollback->error_message)
+        ->and(trim(onTarget('readlink '.DEPLOY_PATH.'/current')))->toBe("releases/{$first->release_name}")
+        ->and(onTarget('php '.DEPLOY_PATH.'/current/public/index.php'))->toContain("release={$first->release_name}")
+        ->and($seconds)->toBeLessThan(5.0)
+        // Rolling back never deletes the newer release: it can be restored the same way.
+        ->and(onTarget('ls -1 '.DEPLOY_PATH.'/releases'))->toContain($second->release_name);
 });
 
 it('leaves the live release untouched when a deployment fails', function () {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\DeploymentController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectEnvironmentController;
@@ -21,6 +22,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::inertia('/', 'Dashboard')->name('dashboard');
+
+    Route::get('activity', ActivityController::class)->name('activity');
 
     Route::resource('servers', ServerController::class);
     Route::post('servers/{server}/test', [ServerConnectionController::class, 'test'])

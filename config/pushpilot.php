@@ -16,6 +16,13 @@ return [
 
     ],
 
+    // Where browsers reach Reverb for live logs; allowed by the Content-Security-Policy.
+    'reverb_client' => [
+        'host' => env('VITE_REVERB_HOST'),
+        'port' => env('VITE_REVERB_PORT'),
+        'scheme' => env('VITE_REVERB_SCHEME', 'https'),
+    ],
+
     // PRJ-8: checked from Pushpilot after the new release is live.
     'health_check' => [
         'attempts' => (int) env('PUSHPILOT_HEALTH_CHECK_ATTEMPTS', 3),

@@ -31,11 +31,13 @@ random() { openssl rand -hex "$1"; }
 
 if [ "$domain" = "localhost" ]; then
     url="http://localhost"
+    server_name=":80"
     reverb_scheme="http"
     reverb_port="80"
     secure_cookies="false"
 else
     url="https://$domain"
+    server_name="$domain"
     reverb_scheme="https"
     reverb_port="443"
     secure_cookies="true"
@@ -68,6 +70,7 @@ else
         echo ""
         echo "# Production (written by install.sh)"
         echo "PUSHPILOT_DOMAIN=${domain}"
+        echo "PUSHPILOT_SERVER_NAME=${server_name}"
         echo "SESSION_SECURE_COOKIE=${secure_cookies}"
     } >> .env
 

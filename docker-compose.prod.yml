@@ -28,7 +28,8 @@ services:
     app:
         <<: *pushpilot
         environment:
-            SERVER_NAME: ${PUSHPILOT_DOMAIN:-localhost}
+            # A domain gets automatic HTTPS; ":80" (local installs) serves plain HTTP.
+            SERVER_NAME: ${PUSHPILOT_SERVER_NAME:-:80}
         ports:
             - '80:80'
             - '443:443'

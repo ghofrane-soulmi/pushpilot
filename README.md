@@ -1,25 +1,52 @@
 # Pushpilot
 
 **Self-hosted, zero-downtime deployments for Laravel apps on your own VPS.**
-Push to GitHub, Pushpilot ships it. Live logs, one-click rollback, Discord/Slack alerts.
+Push to GitHub, Pushpilot ships it. Roll back in one click.
 
-> 🚧 Work in progress — v1.0 under active development.
+[![CI](https://github.com/ghofrane-soulmi/pushpilot/actions/workflows/ci.yml/badge.svg)](https://github.com/ghofrane-soulmi/pushpilot/actions/workflows/ci.yml)
 
-## Features (v1.0 scope)
+## Features
 
-- Connect any Ubuntu VPS over SSH (keys generated for you)
-- Deploy on `git push` (GitHub webhook, HMAC-verified) or with one click
-- Zero downtime: releases + atomic `current` symlink switch
-- Live deploy logs in the browser (WebSockets)
-- Release history and one-click rollback
-- Health check with automatic rollback
-- Discord, Slack and email notifications
-- Encrypted secrets and `.env` editor
+- **Servers over SSH.** Add any Ubuntu VPS; Pushpilot generates its SSH key, tests the
+  connection and checks that Git, PHP, Composer, Node and PHP-FPM are installed.
+- **Zero-downtime deployments.** Each release is built in its own directory; `current`
+  switches atomically only when every step has passed. Verified in CI: 600 requests during
+  two deployments, 600 × HTTP 200.
+- **Deploy on `git push`** through a GitHub webhook verified with HMAC SHA-256, or with
+  **Deploy now**.
+- **Live logs** in the browser over WebSockets, with secrets masked.
+- **One-click rollback** to any kept release, in under 5 seconds.
+- **Health check** after each deployment, with **automatic rollback** on failure.
+- **Notifications** to Discord, Slack and email.
+- **Secrets stay secret.** SSH keys, deploy keys, webhook secrets and `.env` contents are
+  encrypted at rest and never sent back to the browser; the `.env` editor is write-only.
+- **Dashboard** with a live feed and an **activity log** of who did what.
+
+## Install
+
+On a Linux server with Docker and a domain pointing at it:
+
+```bash
+git clone https://github.com/ghofrane-soulmi/pushpilot.git && cd pushpilot
+./install.sh pushpilot.example.com
+```
+
+The installer creates `.env` with fresh secrets, builds the image, starts every service
+(app with automatic HTTPS, queue worker, WebSockets, scheduler, PostgreSQL, Redis) and runs
+the migrations. Open `https://pushpilot.example.com/setup` to create the owner account, then
+[prepare your servers](docs/server-setup.md).
+
+To try it on your own machine: `./install.sh localhost`, then open <http://localhost/setup>.
+
+> Back up `.env`. Its `APP_KEY` decrypts every SSH key and secret Pushpilot stores.
+
+Update later with `git pull && docker compose -f docker-compose.prod.yml up -d --build`,
+followed by `docker compose -f docker-compose.prod.yml exec app php artisan migrate --force`.
 
 ## Stack
 
 Laravel 12 · Vue 3 + TypeScript + Inertia · Tailwind CSS · Laravel Reverb · Redis + Horizon ·
-PostgreSQL · phpseclib · Pest · Docker Compose
+PostgreSQL · phpseclib · Pest · Docker Compose · FrankenPHP
 
 ## Local development
 
@@ -141,6 +168,9 @@ SSH_INTEGRATION=1 php artisan test --group=integration
 
 ## Documentation
 
+- [Preparing a server](docs/server-setup.md): deploy user, the sudoers line, Nginx
+- [FAQ](docs/faq.md)
+- [Contributing](CONTRIBUTING.md)
 - [Specification (cahier des charges)](docs/cahier-des-charges.md)
 - [Architecture decision records](docs/adr/)
 

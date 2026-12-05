@@ -49,6 +49,7 @@ class ProjectController extends Controller
         Gate::authorize('create', Project::class);
 
         $project = $createProject->handle($request->projectAttributes());
+        $this->logActivity('project.created', $project, ['name' => $project->name]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project created. Add its deploy key to the repository, then initialize it.')]);
 
@@ -93,6 +94,7 @@ class ProjectController extends Controller
         $pathChanged = $request->input('deploy_path') !== $project->deploy_path;
 
         $updateProject->handle($project, $request->settings(), $request->hooks());
+        $this->logActivity('project.updated', $project, ['name' => $project->name]);
 
         Inertia::flash('toast', [
             'type' => $pathChanged ? 'warning' : 'success',
@@ -108,6 +110,7 @@ class ProjectController extends Controller
     {
         Gate::authorize('delete', $project);
 
+        $this->logActivity('project.deleted', null, ['name' => $project->name]);
         $deleteProject->handle($project);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Project deleted. Files on the server were not touched.')]);

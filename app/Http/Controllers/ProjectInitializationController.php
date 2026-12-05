@@ -18,6 +18,7 @@ class ProjectInitializationController extends Controller
         Gate::authorize('initialize', $project);
 
         $result = $initializeProject->handle($project);
+        $this->logActivity('project.initialized', $project, ['successful' => $result->successful]);
 
         Inertia::flash('initialization', $result->toArray());
         Inertia::flash('toast', [

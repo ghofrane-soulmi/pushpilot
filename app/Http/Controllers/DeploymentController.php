@@ -27,6 +27,7 @@ class DeploymentController extends Controller
 
         try {
             $deployment = $queueDeployment->handle($project, $user);
+            $this->logActivity('deployment.started', $deployment, ['project' => $project->name]);
         } catch (ProjectNotReadyException $e) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
 
@@ -55,6 +56,10 @@ class DeploymentController extends Controller
         Gate::authorize('cancel', $deployment);
 
         $cancelled = $cancelDeployment->handle($deployment);
+
+        if ($cancelled) {
+            $this->logActivity('deployment.cancelled', $deployment, ['deployment' => $deployment->id]);
+        }
 
         Inertia::flash('toast', $cancelled
             ? ['type' => 'info', 'message' => __('Cancelling. A running deployment stops before its next step.')]

@@ -41,6 +41,7 @@ class ServerController extends Controller
         Gate::authorize('create', Server::class);
 
         $server = $createServer->handle($request->serverAttributes());
+        $this->logActivity('server.created', $server, ['name' => $server->name, 'host' => $server->host]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Server created. Authorize its key, then test the connection.')]);
 
@@ -76,6 +77,7 @@ class ServerController extends Controller
         Gate::authorize('update', $server);
 
         $updateServer->handle($server, $request->serverAttributes());
+        $this->logActivity('server.updated', $server, ['name' => $server->name, 'host' => $server->host]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Server updated.')]);
 
@@ -88,6 +90,7 @@ class ServerController extends Controller
 
         try {
             $deleteServer->handle($server);
+            $this->logActivity('server.deleted', null, ['name' => $server->name, 'host' => $server->host]);
         } catch (ServerInUseException $e) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
 

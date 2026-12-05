@@ -52,6 +52,7 @@ class ProjectReleaseController extends Controller
 
         try {
             $rollback = $queueRollback->handle($project, $release, $user);
+            $this->logActivity('rollback.started', $rollback, ['project' => $project->name, 'release' => $release]);
         } catch (ProjectNotReadyException $e) {
             Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
 

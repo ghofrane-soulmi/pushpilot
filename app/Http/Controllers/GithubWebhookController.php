@@ -64,6 +64,8 @@ class GithubWebhookController extends Controller
             return response()->json(['message' => $e->getMessage()], 409);
         }
 
+        $this->logActivity('deployment.pushed', $deployment, ['project' => $project->name, 'commit' => substr((string) $deployment->commit_hash, 0, 7)]);
+
         return response()->json(['message' => 'Deployment queued.', 'deployment_id' => $deployment->id], 202);
     }
 }

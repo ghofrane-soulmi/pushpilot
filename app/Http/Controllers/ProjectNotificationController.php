@@ -54,12 +54,13 @@ class ProjectNotificationController extends Controller
     {
         Gate::authorize('update', $project);
 
-        $project->notificationChannels()->create([
+        $channel = $project->notificationChannels()->create([
             'type' => $request->enum('type', ChannelType::class),
             'target' => $request->string('target')->toString(),
             'events' => array_values($request->validated('events')),
             'enabled' => true,
         ]);
+        $this->logActivity('notification_channel.added', $project, ['type' => $channel->type->label()]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Notification channel added.')]);
 
@@ -72,6 +73,7 @@ class ProjectNotificationController extends Controller
         abort_unless($channel->project_id === $project->id, 404);
 
         $channel->delete();
+        $this->logActivity('notification_channel.removed', $project, ['type' => $channel->type->label()]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Notification channel removed.')]);
 

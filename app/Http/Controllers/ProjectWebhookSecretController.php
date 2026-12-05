@@ -18,6 +18,7 @@ class ProjectWebhookSecretController extends Controller
         Gate::authorize('update', $project);
 
         Inertia::flash('webhookSecret', $generate->handle($project));
+        $this->logActivity('webhook_secret.generated', $project);
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('New webhook secret generated. Copy it now: it will not be shown again.'),

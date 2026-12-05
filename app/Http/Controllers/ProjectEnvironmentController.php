@@ -38,6 +38,7 @@ class ProjectEnvironmentController extends Controller
         $existed = EnvFile::parse($project->env_content)->has($key);
 
         $result = $saveEnvironment->set($project, $key, $request->string('value')->toString());
+        $this->logActivity('environment.variable_set', $project, ['variable' => $key]);
 
         return $this->respond($project, $result, $existed ? "{$key} updated." : "{$key} added.");
     }
@@ -48,7 +49,10 @@ class ProjectEnvironmentController extends Controller
 
         abort_unless(preg_match(EnvFile::KEY_PATTERN, $key) === 1, 404);
 
-        return $this->respond($project, $saveEnvironment->remove($project, $key), "{$key} removed.");
+        $result = $saveEnvironment->remove($project, $key);
+        $this->logActivity('environment.variable_removed', $project, ['variable' => $key]);
+
+        return $this->respond($project, $result, "{$key} removed.");
     }
 
     public function replace(EnvironmentRequest $request, Project $project, SaveEnvironment $saveEnvironment): RedirectResponse
@@ -56,6 +60,7 @@ class ProjectEnvironmentController extends Controller
         Gate::authorize('manageEnvironment', $project);
 
         $result = $saveEnvironment->replace($project, $request->string('content')->toString());
+        $this->logActivity('environment.replaced', $project, ['variables' => count(EnvFile::parse($project->env_content)->keys())]);
 
         return $this->respond($project, $result, '.env replaced.');
     }

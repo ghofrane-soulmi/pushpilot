@@ -1,0 +1,15 @@
+# Pushpilot behind FrankenPHP (Caddy): automatic HTTPS for SERVER_NAME.
+{
+	frankenphp
+}
+
+{$SERVER_NAME:localhost} {
+	root * /app/public
+	encode zstd gzip
+
+	# Live logs: Reverb's WebSocket and HTTP API on the same domain.
+	@reverb path /app/* /apps/*
+	reverse_proxy @reverb reverb:8080
+
+	php_server
+}

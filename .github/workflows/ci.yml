@@ -152,6 +152,36 @@ jobs:
           cp .env.example .env
           docker compose build app target
 
+  install:
+    name: Self-hosting (install.sh on a clean machine)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Pushpilot
+        run: ./install.sh localhost
+
+      - name: The app answers and asks for the owner account
+        run: |
+          curl -fsS http://localhost/up
+          curl -fsS -o /dev/null -w '%{http_code}\n' http://localhost/setup | grep -x 200
+          curl -fsSI http://localhost/login | grep -i '^content-security-policy:'
+
+      - name: Every service is running
+        run: |
+          docker compose -f docker-compose.prod.yml ps --format '{{.Service}} {{.State}}' | tee services.txt
+          for service in app worker reverb scheduler postgres redis; do
+            grep -q "^$service running" services.txt
+          done
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 80
+
   ssh-integration:
     name: SSH integration (real target server)
     runs-on: ubuntu-latest

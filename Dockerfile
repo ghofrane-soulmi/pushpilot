@@ -49,6 +49,11 @@ COPY docker/production/Caddyfile /etc/frankenphp/Caddyfile
 WORKDIR /app
 COPY --from=build --chown=www-data:www-data /app /app
 
+# Run unprivileged: allow binding 80/443 and give Caddy its certificate storage.
+RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+    && mkdir -p /data/caddy /config/caddy \
+    && chown -R www-data:www-data /data /config
+
 USER www-data
 
 EXPOSE 80 443

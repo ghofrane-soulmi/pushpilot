@@ -178,12 +178,19 @@ describe('NOT-2 / NOT-3: deployment events', function () {
         Queue::fake([SendDeploymentNotification::class]);
         FakeSshClient::swap();
         addChannel($this->project, ChannelType::Discord, DISCORD_URL);
-        DB::table('notification_channels')->update(['events' => 'not json']);
 
-        $deployment = Deployment::factory()->for($this->project)->create();
-        app(Pipeline::class)->run($deployment);
+        // Any failure while looking up channels (database error, bad data...).
+        NotificationChannel::retrieved(fn () => throw new RuntimeException('notifications are broken'));
 
-        expect($deployment->refresh()->status)->toBe(DeploymentStatus::Succeeded);
+        try {
+            $deployment = Deployment::factory()->for($this->project)->create();
+            app(Pipeline::class)->run($deployment);
+
+            expect($deployment->refresh()->status)->toBe(DeploymentStatus::Succeeded);
+            Queue::assertNothingPushed();
+        } finally {
+            NotificationChannel::flushEventListeners();
+        }
     });
 });
 

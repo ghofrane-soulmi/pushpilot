@@ -21,8 +21,10 @@ final class ActivityLogger
     public function record(string $action, ?Model $subject = null, array $properties = [], ?User $user = null): void
     {
         try {
+            $actor = $user ?? auth()->user();
+
             $activity = new Activity(['action' => $action, 'properties' => $properties === [] ? null : $properties]);
-            $activity->user_id = $user?->id ?? auth()->id();
+            $activity->user_id = $actor instanceof User ? $actor->id : null;
             $activity->project_id = $this->projectIdOf($subject);
 
             if ($subject !== null) {

@@ -104,9 +104,8 @@ const githubDeployKeysUrl = computed(() => {
                 <CardTitle>Deployments</CardTitle>
                 <CardDescription>
                     Deploys the latest commit of
-                    <code>{{ project.branch }}</code
-                    >. The site keeps running on the current release until the
-                    new one is fully built.
+                    <code>{{ project.branch }}</code>. The site keeps running on
+                    the current release until the new one is fully built.
                 </CardDescription>
             </CardHeader>
             <CardContent class="space-y-4">
@@ -277,9 +276,9 @@ const githubDeployKeysUrl = computed(() => {
                 <CardTitle>2. Initialize the server</CardTitle>
                 <CardDescription>
                     Creates <code>releases/</code> and <code>shared/</code> in
-                    <code>{{ project.deploy_path }}</code
-                    >, installs the deploy key and checks that the repository is
-                    readable. Safe to run again.
+                    <code>{{ project.deploy_path }}</code>, installs the deploy
+                    key and checks that the repository is readable. Safe to run
+                    again.
                 </CardDescription>
             </CardHeader>
             <CardContent class="space-y-4">

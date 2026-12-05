@@ -209,10 +209,7 @@ function when(iso: string | null): string {
                 </ul>
             </section>
 
-            <section
-                aria-label="Servers"
-                class="flex min-w-0 flex-col gap-4"
-            >
+            <section aria-label="Servers" class="flex min-w-0 flex-col gap-4">
                 <Heading
                     variant="small"
                     title="Servers"

@@ -7,12 +7,15 @@ use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 
 /**
- * A deployment's status, step or commit changed. Values are captured when the
- * event is created, so each broadcast reports the state at that moment.
+ * A deployment's status, step or commit changed. Sent to the deployment page
+ * and to the dashboard feed (DSH-2). Values are captured when the event is
+ * created, so each broadcast reports the state at that moment.
  */
 final class DeploymentUpdated implements ShouldBroadcastNow
 {
     public readonly int $deploymentId;
+
+    public readonly int $projectId;
 
     public readonly string $status;
 
@@ -21,13 +24,20 @@ final class DeploymentUpdated implements ShouldBroadcastNow
     public function __construct(Deployment $deployment)
     {
         $this->deploymentId = $deployment->id;
+        $this->projectId = $deployment->project_id;
         $this->status = $deployment->status->value;
         $this->currentStep = $deployment->current_step;
     }
 
-    public function broadcastOn(): PrivateChannel
+    /**
+     * @return list<PrivateChannel>
+     */
+    public function broadcastOn(): array
     {
-        return new PrivateChannel('deployments.'.$this->deploymentId);
+        return [
+            new PrivateChannel('deployments.'.$this->deploymentId),
+            new PrivateChannel('projects'),
+        ];
     }
 
     public function broadcastAs(): string
@@ -36,12 +46,13 @@ final class DeploymentUpdated implements ShouldBroadcastNow
     }
 
     /**
-     * @return array{id: int, status: string, current_step: string|null}
+     * @return array{id: int, project_id: int, status: string, current_step: string|null}
      */
     public function broadcastWith(): array
     {
         return [
             'id' => $this->deploymentId,
+            'project_id' => $this->projectId,
             'status' => $this->status,
             'current_step' => $this->currentStep,
         ];

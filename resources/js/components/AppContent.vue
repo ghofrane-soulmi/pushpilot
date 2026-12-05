@@ -15,12 +15,21 @@ const className = computed(() => props.class);
 </script>
 
 <template>
-    <SidebarInset v-if="props.variant === 'sidebar'" :class="className">
+    <!-- id + tabindex: target of the "Skip to content" link (WCAG 2.4.1). -->
+    <SidebarInset
+        v-if="props.variant === 'sidebar'"
+        id="main-content"
+        tabindex="-1"
+        :class="className"
+        class="focus-visible:outline-none"
+    >
         <slot />
     </SidebarInset>
     <main
         v-else
-        class="mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl"
+        id="main-content"
+        tabindex="-1"
+        class="mx-auto flex h-full w-full max-w-7xl flex-1 flex-col gap-4 rounded-xl focus-visible:outline-none"
         :class="className"
     >
         <slot />

@@ -1,0 +1,90 @@
+# Pushpilot in production. Use install.sh for the first run; afterwards:
+#
+#   docker compose -f docker-compose.prod.yml up -d --build   update / restart
+#   docker compose -f docker-compose.prod.yml logs -f app     follow logs
+#
+# Secrets and settings come from .env (created by install.sh).
+
+x-pushpilot: &pushpilot
+  build:
+    context: .
+    args:
+      VITE_REVERB_APP_KEY: ${REVERB_APP_KEY}
+      VITE_REVERB_HOST: ${VITE_REVERB_HOST}
+      VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}
+      VITE_REVERB_SCHEME: ${VITE_REVERB_SCHEME:-https}
+  image: pushpilot:latest
+  env_file: .env
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  app:
+    <<: *pushpilot
+    environment:
+      SERVER_NAME: ${PUSHPILOT_DOMAIN:-localhost}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - storage:/app/storage
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost/up']
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    <<: *pushpilot
+    command: ['php', 'artisan', 'horizon']
+
+  reverb:
+    <<: *pushpilot
+    command: ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
+
+  scheduler:
+    <<: *pushpilot
+    command: ['php', 'artisan', 'schedule:work']
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-pushpilot}
+      POSTGRES_USER: ${DB_USERNAME:-pushpilot}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  storage:
+  caddy-data:
+  caddy-config:
+  postgres-data:
+  redis-data:

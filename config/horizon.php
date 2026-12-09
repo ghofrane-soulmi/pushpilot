@@ -223,14 +223,15 @@ return [
     ],
 
     'environments' => [
+        // Small hosts (e.g. a 512 MB free instance) lower these through the environment.
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 10),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
             ],
             'deployments' => [
-                'maxProcesses' => 5,
+                'maxProcesses' => (int) env('HORIZON_DEPLOY_PROCESSES', 5),
             ],
         ],
 

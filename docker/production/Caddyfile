@@ -9,7 +9,8 @@
 
 	# Live logs: Reverb's WebSocket and HTTP API on the same domain.
 	@reverb path /app/* /apps/*
-	reverse_proxy @reverb reverb:8080
+	# REVERB_UPSTREAM: the Compose service by default, 127.0.0.1:8080 in the all-in-one container.
+	reverse_proxy @reverb {$REVERB_UPSTREAM:reverb:8080}
 
 	php_server
 }

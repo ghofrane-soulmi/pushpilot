@@ -16,6 +16,11 @@ return [
 
     ],
 
+    // Behind a platform load balancer that terminates HTTPS (e.g. Render), trust its
+    // forwarded headers so generated URLs use https: "*" or comma-separated addresses.
+    // Leave unset with the bundled Caddy, which is the edge itself.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     // Where browsers reach Reverb for live logs; allowed by the Content-Security-Policy.
     'reverb_client' => [
         'host' => env('VITE_REVERB_HOST'),

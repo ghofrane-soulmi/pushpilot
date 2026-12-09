@@ -12,6 +12,7 @@ use App\Support\Ssh\PhpseclibSshClient;
 use App\Support\Ssh\SshClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureTrustedProxies();
 
         // Domain models live outside App\Models, so map their policies explicitly.
         Gate::policy(Server::class, ServerPolicy::class);
@@ -50,6 +52,20 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Configure default behaviors for production-ready applications.
      */
+    /**
+     * Trust the platform load balancer's forwarded headers when one is configured.
+     */
+    protected function configureTrustedProxies(): void
+    {
+        $proxies = config('pushpilot.trusted_proxies');
+
+        if (! is_string($proxies) || trim($proxies) === '') {
+            return;
+        }
+
+        TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+    }
+
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);

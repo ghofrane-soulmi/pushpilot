@@ -38,6 +38,9 @@ the migrations. Open `https://pushpilot.example.com/setup` to create the owner a
 
 To try it on your own machine: `./install.sh localhost`, then open <http://localhost/setup>.
 
+For a free public demo without a VPS, see [Deploy on Render with Aiven PostgreSQL](docs/deploy-render.md)
+(the free plans sleep when idle, so use a VPS for real work).
+
 > Back up `.env`. Its `APP_KEY` decrypts every SSH key and secret Pushpilot stores.
 
 Update later with `git pull && docker compose -f docker-compose.prod.yml up -d --build`,
@@ -169,6 +172,7 @@ SSH_INTEGRATION=1 php artisan test --group=integration
 ## Documentation
 
 - [Preparing a server](docs/server-setup.md): deploy user, the sudoers line, Nginx
+- [Deploy on Render (free demo)](docs/deploy-render.md)
 - [FAQ](docs/faq.md)
 - [Contributing](CONTRIBUTING.md)
 - [Specification (cahier des charges)](docs/cahier-des-charges.md)

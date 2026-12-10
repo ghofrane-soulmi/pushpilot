@@ -51,8 +51,9 @@ services:
 
           - key: DB_CONNECTION
             value: pgsql
+          # A database of its own, even when the Aiven service is shared with another app.
           - key: DB_DATABASE
-            value: defaultdb
+            value: pushpilot
           - key: DB_USERNAME
             value: avnadmin
           - key: DB_SSLMODE

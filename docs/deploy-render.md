@@ -18,8 +18,17 @@ Reverb inside the container.
 
 1. **Create service** → **PostgreSQL** → plan **Free** → a region in Europe → **Create**.
 2. Wait until the service shows **Running** (about 5 minutes).
-3. Note the **Host**, **Port** and **Password**. The database is `defaultdb`
-   and the user `avnadmin` (already set in `render.yaml`).
+3. Note the **Host**, **Port** and **Password**. The user is `avnadmin`.
+4. Create a database for Pushpilot: open the service → **Databases** →
+   **Create database** → name it `pushpilot` (the name `render.yaml` sets in
+   `DB_DATABASE`).
+
+Aiven allows only one free service. If another app already uses it, keep
+Pushpilot in its own `pushpilot` database as above: sharing `defaultdb` would
+mix both apps' tables (users, migrations, jobs) and break them. If Pushpilot is
+the only app on the service, you can use `defaultdb` instead by changing
+`DB_DATABASE` in `render.yaml`. Apps on the same service share its 1 GB of
+storage and its 20 connections.
 
 ## 2. Generate an application key
 
@@ -37,7 +46,7 @@ Keep it private: it decrypts every SSH key and secret Pushpilot stores.
 | Variable | Value |
 |---|---|
 | `APP_KEY` | the key from step 2 |
-| `DB_HOST`, `DB_PORT`, `DB_PASSWORD` | from Aiven |
+| `DB_HOST`, `DB_PORT`, `DB_PASSWORD` | from Aiven (`DB_DATABASE` is already `pushpilot`) |
 | `APP_URL` | `https://pushpilot.onrender.com` (adjust in step 4 if Render picks another name) |
 | `VITE_REVERB_HOST` | the same host, without `https://` |
 
@@ -61,8 +70,8 @@ Keep it private: it decrypts every SSH key and secret Pushpilot stores.
 - No persistent disk: files in `storage/` are lost on restart. SSH keys and
   secrets live in PostgreSQL, so nothing important is lost.
 - The free Key Value store is in memory only: a restart drops queued jobs.
-- Aiven free: 1 GB, 20 connections; a long-idle service is powered off and can
-  be restarted from the Aiven console.
+- Aiven free: 1 GB and 20 connections, shared by every app on the service; a
+  long-idle service is powered off and can be restarted from the Aiven console.
 
 ## Troubleshooting
 
@@ -71,4 +80,4 @@ Keep it private: it decrypts every SSH key and secret Pushpilot stores.
 - **No live logs**: `VITE_REVERB_HOST` must match the real address; change it,
   then clear the build cache and deploy.
 - **Database errors at start**: check `DB_HOST`, `DB_PORT` and `DB_PASSWORD`,
-  and that the Aiven service is running.
+  that the Aiven service is running, and that the `pushpilot` database exists.

@@ -49,8 +49,17 @@ COPY docker/production/Caddyfile /etc/frankenphp/Caddyfile
 WORKDIR /app
 COPY --from=build --chown=www-data:www-data /app /app
 
-# Run unprivileged: allow binding 80/443 and give Caddy its certificate storage.
-RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
+# Run unprivileged and give Caddy its certificate storage. Binding 80/443 as a
+# non-root user needs a file capability on the binary (the VPS install).
+# Platforms that listen on a high port and refuse file capabilities (Render)
+# build with BIND_PRIVILEGED_PORTS=false, which removes it.
+ARG BIND_PRIVILEGED_PORTS=true
+RUN if [ "$BIND_PRIVILEGED_PORTS" = "true" ]; then \
+        setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp; \
+    else \
+        setcap -r /usr/local/bin/frankenphp 2>/dev/null || true; \
+        if getcap /usr/local/bin/frankenphp | grep -q cap_; then exit 1; fi; \
+    fi \
     && mkdir -p /data/caddy /config/caddy \
     && chown -R www-data:www-data /data /config
 

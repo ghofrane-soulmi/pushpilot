@@ -44,9 +44,6 @@ services:
             value: ':10000'
           - key: PORT
             value: '10000'
-          # Build arg: no file capability on frankenphp (Render refuses them; port 10000 doesn't need it).
-          - key: BIND_PRIVILEGED_PORTS
-            value: 'false'
           - key: TRUSTED_PROXIES
             value: '*'
           - key: SESSION_SECURE_COOKIE

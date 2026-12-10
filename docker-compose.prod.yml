@@ -9,6 +9,8 @@ x-pushpilot: &pushpilot
     build:
         context: .
         args:
+            # FrankenPHP listens on 80/443 as an unprivileged user.
+            BIND_PRIVILEGED_PORTS: 'true'
             VITE_REVERB_APP_KEY: ${REVERB_APP_KEY}
             VITE_REVERB_HOST: ${VITE_REVERB_HOST}
             VITE_REVERB_PORT: ${VITE_REVERB_PORT:-443}

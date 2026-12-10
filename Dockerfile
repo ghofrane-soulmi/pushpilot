@@ -50,10 +50,11 @@ WORKDIR /app
 COPY --from=build --chown=www-data:www-data /app /app
 
 # Run unprivileged and give Caddy its certificate storage. Binding 80/443 as a
-# non-root user needs a file capability on the binary (the VPS install).
-# Platforms that listen on a high port and refuse file capabilities (Render)
-# build with BIND_PRIVILEGED_PORTS=false, which removes it.
-ARG BIND_PRIVILEGED_PORTS=true
+# non-root user needs a file capability on the binary: docker-compose.prod.yml
+# (the VPS install) builds with BIND_PRIVILEGED_PORTS=true. By default the
+# capability is removed, because platforms that listen on a high port refuse
+# binaries that carry one (Render: "exec: frankenphp: Operation not permitted").
+ARG BIND_PRIVILEGED_PORTS=false
 RUN if [ "$BIND_PRIVILEGED_PORTS" = "true" ]; then \
         setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp; \
     else \

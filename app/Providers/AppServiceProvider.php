@@ -10,10 +10,13 @@ use App\Policies\ProjectPolicy;
 use App\Policies\ServerPolicy;
 use App\Support\Ssh\PhpseclibSshClient;
 use App\Support\Ssh\SshClient;
+use App\Support\ViteFonts;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Vite;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -29,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(SshClient::class, PhpseclibSshClient::class);
+        $this->app->bind(ViteFonts::class, fn ($app) => new ViteFonts($app->make(Vite::class), public_path()));
     }
 
     /**
@@ -38,6 +42,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureTrustedProxies();
+
+        // Laravel 13's @fonts directive, backported (the starter kit's layout uses it).
+        Blade::directive('fonts', fn (): string => '<?php echo app('.ViteFonts::class.'::class)->tags(); ?>');
 
         // Domain models live outside App\Models, so map their policies explicitly.
         Gate::policy(Server::class, ServerPolicy::class);
